@@ -40,6 +40,17 @@
             android:key="checkbox_stretch_video"
             android:title="@string/title_checkbox_stretch_video"
             android:defaultValue="false" />
+        <CheckBoxPreference
+            android:key="checkbox_auto_orientation"
+            android:title="@string/title_auto_orientation"
+            android:summary="@string/summary_auto_orientation"
+            android:defaultValue="false" />
+        <CheckBoxPreference
+            android:key="checkbox_auto_invert_video_resolution"
+            android:dependency="checkbox_auto_orientation"
+            android:title="@string/title_checkbox_auto_invert_video_resolution"
+            android:summary="@string/summary_checkbox_auto_invert_video_resolution"
+            android:defaultValue="true" />
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/category_audio_settings">
         <ListPreference
@@ -144,6 +155,13 @@
             android:title="@string/title_checkbox_absolute_mouse_mode"
             android:summary="@string/summary_checkbox_absolute_mouse_mode"
             android:defaultValue="false" />
+        <ListPreference
+            android:key="touchpad_rotation"
+            android:title="@string/title_touchpad_rotation"
+            android:summary="@string/summary_touchpad_rotation"
+            android:entries="@array/touchpad_rotation_names"
+            android:entryValues="@array/touchpad_rotation_values"
+            android:defaultValue="off" />
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/category_on_screen_controls_settings"
         android:key="category_onscreen_controls">

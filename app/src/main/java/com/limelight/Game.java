@@ -5,6 +5,7 @@ import com.limelight.binding.PlatformBinding;
 import com.limelight.binding.audio.AndroidAudioRenderer;
 import com.limelight.binding.input.ControllerHandler;
 import com.limelight.binding.input.KeyboardTranslator;
+import com.limelight.binding.input.MouseDeltaRotator;
 import com.limelight.binding.input.capture.InputCaptureManager;
 import com.limelight.binding.input.capture.InputCaptureProvider;
 import com.limelight.binding.input.touch.AbsoluteTouchContext;
@@ -148,6 +149,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private TextView performanceOverlayView;
 
     private MediaCodecDecoderRenderer decoderRenderer;
+    private int streamWidth;
+    private int streamHeight;
+    private int currentOrientation = Configuration.ORIENTATION_LANDSCAPE;
+    private int displayRotationQuarters;
     private boolean reportedCrash;
 
     private WifiManager.WifiLock highPerfWifiLock;
@@ -219,10 +224,20 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         prefConfig = PreferenceConfiguration.readPreferences(this);
         tombstonePrefs = Game.this.getSharedPreferences("DecoderTombstone", 0);
 
+        if (prefConfig.autoOrientation) {
+            currentOrientation = getResources().getConfiguration().orientation;
+        }
+        boolean invertStreamResolution = prefConfig.autoOrientation && prefConfig.autoInvertVideoResolution &&
+                currentOrientation == Configuration.ORIENTATION_PORTRAIT;
+        streamWidth = invertStreamResolution ? prefConfig.height : prefConfig.width;
+        streamHeight = invertStreamResolution ? prefConfig.width : prefConfig.height;
+
+        updateDisplayRotationQuarters();
+
         // Enter landscape unless we're on a square screen
         setPreferredOrientationForCurrentDisplay();
 
-        if (prefConfig.stretchVideo || shouldIgnoreInsetsForResolution(prefConfig.width, prefConfig.height)) {
+        if (prefConfig.stretchVideo || shouldIgnoreInsetsForResolution(streamWidth, streamHeight)) {
             // Allow the activity to layout under notches if the fill-screen option
             // was turned on by the user or it's a full-screen native resolution
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -463,7 +478,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
 
         StreamConfiguration config = new StreamConfiguration.Builder()
-                .setResolution(prefConfig.width, prefConfig.height)
+                .setResolution(streamWidth, streamHeight)
                 .setLaunchRefreshRate(prefConfig.fps)
                 .setRefreshRate(chosenFrameRate)
                 .setApp(app)
@@ -548,8 +563,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             }
 
             // For native resolution, we will lock the orientation to the one that matches the specified resolution
-            if (PreferenceConfiguration.isNativeResolution(prefConfig.width, prefConfig.height)) {
-                if (prefConfig.width > prefConfig.height) {
+            if (PreferenceConfiguration.isNativeResolution(streamWidth, streamHeight)) {
+                if (streamWidth > streamHeight) {
                     desiredOrientation = Configuration.ORIENTATION_LANDSCAPE;
                 }
                 else {
@@ -568,9 +583,43 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
             }
         }
+        else if (currentOrientation == Configuration.ORIENTATION_PORTRAIT) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT);
+        }
         else {
             // For regular displays, we always request landscape
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE);
+        }
+    }
+
+    public void rotateScreen() {
+        if (currentOrientation == Configuration.ORIENTATION_LANDSCAPE) {
+            currentOrientation = Configuration.ORIENTATION_PORTRAIT;
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT);
+        } else {
+            currentOrientation = Configuration.ORIENTATION_LANDSCAPE;
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE);
+        }
+    }
+
+    private void updateDisplayRotationQuarters() {
+        Display display = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) ?
+                getDisplay() : getWindowManager().getDefaultDisplay();
+        displayRotationQuarters = (display != null) ? display.getRotation() : 0;
+    }
+
+    private int getTouchpadRotationQuarters() {
+        if (prefConfig.touchpadRotation == null) {
+            return 0;
+        }
+        switch (prefConfig.touchpadRotation) {
+            // A touchpad reporting in the device's natural frame needs the inverse of the
+            // display rotation applied.
+            case "auto": return (4 - displayRotationQuarters) % 4;
+            case "90": return 1;
+            case "180": return 2;
+            case "270": return 3;
+            default: return 0;
         }
     }
 
@@ -580,6 +629,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         // Set requested orientation for possible new screen size
         setPreferredOrientationForCurrentDisplay();
+
+        updateDisplayRotationQuarters();
 
         if (virtualController != null) {
             // Refresh layout of OSC for possible new screen size
@@ -632,7 +683,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private PictureInPictureParams getPictureInPictureParams(boolean autoEnter) {
         PictureInPictureParams.Builder builder =
                 new PictureInPictureParams.Builder()
-                        .setAspectRatio(new Rational(prefConfig.width, prefConfig.height))
+                        .setAspectRatio(new Rational(streamWidth, streamHeight))
                         .setSourceRectHint(new Rect(
                                 streamView.getLeft(), streamView.getTop(),
                                 streamView.getRight(), streamView.getBottom()));
@@ -943,7 +994,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             display.getSize(screenSize);
 
             double screenAspectRatio = ((double)screenSize.y) / screenSize.x;
-            double streamAspectRatio = ((double)prefConfig.height) / prefConfig.width;
+            double streamAspectRatio = ((double)streamHeight) / streamWidth;
             if (Math.abs(screenAspectRatio - streamAspectRatio) < 0.001) {
                 LimeLog.info("Stream has compatible aspect ratio with output display");
                 aspectRatioMatch = true;
@@ -952,11 +1003,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         if (prefConfig.stretchVideo || aspectRatioMatch) {
             // Set the surface to the size of the video
-            streamView.getHolder().setFixedSize(prefConfig.width, prefConfig.height);
+            streamView.getHolder().setFixedSize(streamWidth, streamHeight);
         }
         else {
             // Set the surface to scale based on the aspect ratio of the stream
-            streamView.setDesiredAspectRatio((double)prefConfig.width / (double)prefConfig.height);
+            streamView.setDesiredAspectRatio((double)streamWidth / (double)streamHeight);
         }
 
         // Set the desired refresh rate that will get passed into setFrameRate() later
@@ -1233,6 +1284,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                         finish();
                         break;
 
+                    // Rotate screen
+                    case KeyEvent.KEYCODE_R:
+                        rotateScreen();
+                        break;
+
                     // Toggle cursor visibility
                     case KeyEvent.KEYCODE_C:
                         if (!grabbedInput) {
@@ -1264,6 +1320,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 case KeyEvent.KEYCODE_Z:
                 case KeyEvent.KEYCODE_Q:
                 case KeyEvent.KEYCODE_C:
+                case KeyEvent.KEYCODE_R:
                     // Remember that a special key combo was activated, so we can consume all key
                     // events until the modifiers come up
                     specialKeyCode = androidKeyCode;
@@ -1848,6 +1905,13 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     // Send the deltas straight from the motion event
                     short deltaX = (short)inputCaptureProvider.getRelativeAxisX(event);
                     short deltaY = (short)inputCaptureProvider.getRelativeAxisY(event);
+
+                    int rotationQuarters = getTouchpadRotationQuarters();
+                    if (rotationQuarters != 0) {
+                        short rotatedDeltaX = MouseDeltaRotator.rotatedX(rotationQuarters, deltaX, deltaY);
+                        deltaY = MouseDeltaRotator.rotatedY(rotationQuarters, deltaX, deltaY);
+                        deltaX = rotatedDeltaX;
+                    }
 
                     if (deltaX != 0 || deltaY != 0) {
                         if (prefConfig.absoluteMouseMode) {
