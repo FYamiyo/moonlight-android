@@ -233,7 +233,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         streamWidth = invertStreamResolution ? prefConfig.height : prefConfig.width;
         streamHeight = invertStreamResolution ? prefConfig.width : prefConfig.height;
         if (prefConfig.matchScreenAspect) {
-            applyScreenAspectToStreamResolution();
+            applyScreenAspectToStreamResolution(invertStreamResolution);
         }
 
         updateDisplayRotationQuarters();
@@ -606,7 +606,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
     }
 
-    private void applyScreenAspectToStreamResolution() {
+    private void applyScreenAspectToStreamResolution(boolean portrait) {
         DisplayMetrics metrics = new DisplayMetrics();
         getWindowManager().getDefaultDisplay().getRealMetrics(metrics);
         int screenShort = Math.min(metrics.widthPixels, metrics.heightPixels);
@@ -618,7 +618,6 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         int shortSide = Math.min(prefConfig.width, prefConfig.height);
         // Video dimensions must be even
         int longSide = (int) Math.round((double) shortSide * screenLong / screenShort / 2) * 2;
-        boolean portrait = currentOrientation == Configuration.ORIENTATION_PORTRAIT;
         streamWidth = portrait ? shortSide : longSide;
         streamHeight = portrait ? longSide : shortSide;
     }
