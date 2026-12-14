@@ -65,6 +65,7 @@ public class PreferenceConfiguration {
     private static final String TOUCHPAD_ROTATION_PREF_STRING = "touchpad_rotation";
     private static final String AUTO_ORIENTATION_PREF_STRING = "checkbox_auto_orientation";
     private static final String AUTO_INVERT_VIDEO_RESOLUTION_PREF_STRING = "checkbox_auto_invert_video_resolution";
+    private static final String MATCH_SCREEN_ASPECT_PREF_STRING = "checkbox_match_screen_aspect";
     private static final String ENABLE_AUDIO_FX_PREF_STRING = "checkbox_enable_audiofx";
     private static final String REDUCE_REFRESH_RATE_PREF_STRING = "checkbox_reduce_refresh_rate";
     private static final String FULL_RANGE_PREF_STRING = "checkbox_full_range";
@@ -108,6 +109,7 @@ public class PreferenceConfiguration {
     private static final String DEFAULT_TOUCHPAD_ROTATION = "off";
     private static final boolean DEFAULT_AUTO_ORIENTATION = false;
     private static final boolean DEFAULT_AUTO_INVERT_VIDEO_RESOLUTION = true;
+    private static final boolean DEFAULT_MATCH_SCREEN_ASPECT = false;
     private static final boolean DEFAULT_ENABLE_AUDIO_FX = false;
     private static final boolean DEFAULT_REDUCE_REFRESH_RATE = false;
     private static final boolean DEFAULT_FULL_RANGE = false;
@@ -158,6 +160,7 @@ public class PreferenceConfiguration {
     public String touchpadRotation;
     public boolean autoOrientation;
     public boolean autoInvertVideoResolution;
+    public boolean matchScreenAspect;
     public boolean enableAudioFx;
     public boolean reduceRefreshRate;
     public boolean fullRange;
@@ -607,6 +610,7 @@ public class PreferenceConfiguration {
         config.touchpadRotation = prefs.getString(TOUCHPAD_ROTATION_PREF_STRING, DEFAULT_TOUCHPAD_ROTATION);
         config.autoOrientation = prefs.getBoolean(AUTO_ORIENTATION_PREF_STRING, DEFAULT_AUTO_ORIENTATION);
         config.autoInvertVideoResolution = prefs.getBoolean(AUTO_INVERT_VIDEO_RESOLUTION_PREF_STRING, DEFAULT_AUTO_INVERT_VIDEO_RESOLUTION);
+        config.matchScreenAspect = prefs.getBoolean(MATCH_SCREEN_ASPECT_PREF_STRING, DEFAULT_MATCH_SCREEN_ASPECT);
         config.enableAudioFx = prefs.getBoolean(ENABLE_AUDIO_FX_PREF_STRING, DEFAULT_ENABLE_AUDIO_FX);
         config.reduceRefreshRate = prefs.getBoolean(REDUCE_REFRESH_RATE_PREF_STRING, DEFAULT_REDUCE_REFRESH_RATE);
         config.fullRange = prefs.getBoolean(FULL_RANGE_PREF_STRING, DEFAULT_FULL_RANGE);

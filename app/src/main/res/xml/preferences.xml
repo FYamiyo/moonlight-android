@@ -51,6 +51,11 @@
             android:title="@string/title_checkbox_auto_invert_video_resolution"
             android:summary="@string/summary_checkbox_auto_invert_video_resolution"
             android:defaultValue="true" />
+        <CheckBoxPreference
+            android:key="checkbox_match_screen_aspect"
+            android:title="@string/title_checkbox_match_screen_aspect"
+            android:summary="@string/summary_checkbox_match_screen_aspect"
+            android:defaultValue="false" />
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/category_audio_settings">
         <ListPreference

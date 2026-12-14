@@ -62,6 +62,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.util.Rational;
+import android.util.DisplayMetrics;
 import android.view.Display;
 import android.view.InputDevice;
 import android.view.KeyCharacterMap;
@@ -231,6 +232,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 currentOrientation == Configuration.ORIENTATION_PORTRAIT;
         streamWidth = invertStreamResolution ? prefConfig.height : prefConfig.width;
         streamHeight = invertStreamResolution ? prefConfig.width : prefConfig.height;
+        if (prefConfig.matchScreenAspect) {
+            applyScreenAspectToStreamResolution();
+        }
 
         updateDisplayRotationQuarters();
 
@@ -600,6 +604,23 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             currentOrientation = Configuration.ORIENTATION_LANDSCAPE;
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE);
         }
+    }
+
+    private void applyScreenAspectToStreamResolution() {
+        DisplayMetrics metrics = new DisplayMetrics();
+        getWindowManager().getDefaultDisplay().getRealMetrics(metrics);
+        int screenShort = Math.min(metrics.widthPixels, metrics.heightPixels);
+        int screenLong = Math.max(metrics.widthPixels, metrics.heightPixels);
+        if (screenShort <= 0) {
+            return;
+        }
+
+        int shortSide = Math.min(prefConfig.width, prefConfig.height);
+        // Video dimensions must be even
+        int longSide = (int) Math.round((double) shortSide * screenLong / screenShort / 2) * 2;
+        boolean portrait = currentOrientation == Configuration.ORIENTATION_PORTRAIT;
+        streamWidth = portrait ? shortSide : longSide;
+        streamHeight = portrait ? longSide : shortSide;
     }
 
     private void updateDisplayRotationQuarters() {
